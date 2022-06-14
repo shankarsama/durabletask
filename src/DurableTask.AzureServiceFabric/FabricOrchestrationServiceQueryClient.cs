@@ -23,33 +23,52 @@ namespace DurableTask.AzureServiceFabric
     using DurableTask.AzureServiceFabric.Stores;
     using Microsoft.ServiceFabric.Data;
     using Newtonsoft.Json;
+    using DurableTask.Core.Query;
+    using System.Threading;
 
-    internal class FabricProviderClient : IFabricProviderClient
+    internal class FabricOrchestrationServiceQueryClient : IOrchestrationServiceQueryClient
     {
         readonly IReliableStateManager stateManager;
         readonly SessionProvider orchestrationProvider;
         readonly JsonDataConverter FormattingConverter = new JsonDataConverter(new JsonSerializerSettings() { Formatting = Formatting.Indented });
 
-        public FabricProviderClient(IReliableStateManager stateManager, SessionProvider orchestrationProvider)
+        public FabricOrchestrationServiceQueryClient(IReliableStateManager stateManager, SessionProvider orchestrationProvider, IFabricOrchestrationServiceInstanceStore instanceStore)
         {
             this.stateManager = stateManager ?? throw new ArgumentNullException(nameof(stateManager));
             this.orchestrationProvider = orchestrationProvider ?? throw new ArgumentNullException(nameof(orchestrationProvider));
         }
 
-        public async Task<IEnumerable<OrchestrationInstance>> GetRunningOrchestrationsAsync()
+        async Task<IEnumerable<OrchestrationInstance>> GetRunningOrchestrationsAsync(CancellationToken cancellationToken)
         {
             var sessions = await this.orchestrationProvider.GetSessions();
             return sessions.Select(s => s.SessionId);
         }
 
-        public async Task<string> GetOrchestrationRuntimeStateAsync(string instanceId)
+        public async Task<OrchestrationQueryResult> GetOrchestrationWithQueryAsync(OrchestrationQuery query, CancellationToken cancellationToken)
         {
-            var session = await this.orchestrationProvider.GetSession(instanceId);
-            if (session == null)
+            if (query == null)
             {
-                throw new ArgumentException($"There is no running or pending Orchestration with the instanceId {instanceId}");
+                throw new ArgumentNullException("query");
             }
-            return FormattingConverter.Serialize(session.SessionState);
+
+            // CancellationToken check
+            cancellationToken.ThrowIfCancellationRequested();
+
+            List<OrchestrationState> OrchestrationStates = new List<OrchestrationState>();
+
+            if (query.RuntimeStatus?.Any(r => r == OrchestrationStatus.Pending || r == OrchestrationStatus.Running) == true)
+            {
+                var sessions = await this.orchestrationProvider.GetSessions();
+                OrchestrationStates.AddRange(sessions.Select(s => new OrchestrationState() { OrchestrationInstance = s.SessionId }));
+            }
+
+            if (query.RuntimeStatus?.Any(r => r == OrchestrationStatus.Pending || r == OrchestrationStatus.Running) == true)
+            {
+                var sessions = await this.orchestrationProvider.GetSessions();
+                OrchestrationStates.AddRange(sessions.Select(s => new OrchestrationState() { OrchestrationInstance = s.SessionId }));
+            }
+
+            return new OrchestrationQueryResult(OrchestrationStates, null);
         }
     }
 }

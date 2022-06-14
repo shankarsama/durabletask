@@ -455,6 +455,18 @@ namespace DurableTask.Redis
         }
 
         /// <inheritdoc />
+        public Task<IEnumerable<OrchestrationInstance>> GetRunningOrchestrationsAsync()
+        {
+            throw new NotImplementedException();
+        }
+
+        /// <inheritdoc />
+        public Task<string> GetOrchestrationRuntimeStateAsync(string instanceId)
+        {
+            throw new NotImplementedException();
+        }
+
+        /// <inheritdoc />
         public async Task<OrchestrationState> GetOrchestrationStateAsync(string instanceId, string executionId)
         {
             if (this.partitionOrchestrationManager == null)

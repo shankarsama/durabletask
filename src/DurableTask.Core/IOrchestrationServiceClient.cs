@@ -92,6 +92,24 @@ namespace DurableTask.Core
         Task<OrchestrationState> GetOrchestrationStateAsync(string instanceId, string executionId);
 
         /// <summary>
+        /// Gets all the orchestration instances which are currently running or pending.
+        /// </summary>
+        /// <returns></returns>
+        Task<IEnumerable<OrchestrationInstance>> GetRunningOrchestrationsAsync();
+
+        /// <summary>
+        /// Gets runtime state of a running or pending orchestration which includes the history events.
+        /// </summary>
+        /// <param name="instanceId">The <see cref="OrchestrationInstance.InstanceId"/>
+        /// of the orchestration.</param>
+        /// <returns>Returns serialized runtime state which includes all the history events if the
+        /// orchestration is running or pending.</returns>
+        /// <remarks>The API is intended for diagnostics purpose, so current implementation returns
+        /// a formatted json serialized string which can be very large.</remarks>
+        /// <exception cref="ArgumentException">When the orchestration already completed or was never started.</exception>
+        Task<string> GetOrchestrationRuntimeStateAsync(string instanceId);
+
+        /// <summary>
         /// Get a string dump of the execution history of the specified orchestration instance specified execution (generation) of the specified instance
         /// </summary>
         /// <param name="instanceId">Instance id</param>

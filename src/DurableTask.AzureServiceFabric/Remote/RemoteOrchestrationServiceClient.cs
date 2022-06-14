@@ -159,6 +159,15 @@ namespace DurableTask.AzureServiceFabric.Remote
         }
 
         /// <summary>
+        /// Get a list of active (running or pending) orchestrations.
+        /// </summary>
+        /// <returns>List of OrchestrationState objects that represents the list of orchestrations in the instance store</returns>
+        public Task<IEnumerable<OrchestrationInstance>> GetRunningOrchestrationsAsync()
+        {
+            throw new NotSupportedException();
+        }
+
+        /// <summary>
         /// Get a list of orchestration states from the instance storage for the specified execution (generation) of the specified instance.
         /// </summary>
         /// <param name="instanceId">Instance id</param>
@@ -177,6 +186,24 @@ namespace DurableTask.AzureServiceFabric.Remote
             var stateString = await this.GetStringResponseAsync(instanceId, fragment, CancellationToken.None);
             var state = JsonConvert.DeserializeObject<OrchestrationState>(stateString);
             return state;
+        }
+
+        /// <summary>
+        /// Gets runtime state of a running or pending orchestration which includes the history events.
+        /// </summary>
+        /// <param name="instanceId">The <see cref="OrchestrationInstance.InstanceId"/>
+        /// of the orchestration.</param>
+        /// <returns>Returns serialized runtime state which includes all the history events if the
+        /// orchestration is running or pending. Returns null if the orchestration doesn't exist</returns>
+        /// <remarks>The API is intended for diagnostics purpose as it returns
+        /// a formatted json serialized string which may be very large </remarks>
+        public async Task<string> GetOrchestrationRuntimeStateAsync(string instanceId)
+        {           
+            instanceId.EnsureValidInstanceId();
+
+            var fragment = $"{this.GetOrchestrationFragment(instanceId)}?runtimeState=true";
+            var stateString = await this.GetStringResponseAsync(instanceId, fragment, CancellationToken.None);
+            return stateString;
         }
 
         /// <summary>

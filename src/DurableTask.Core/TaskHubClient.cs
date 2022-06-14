@@ -577,7 +577,7 @@ namespace DurableTask.Core
             TraceContextBase requestTraceContext = null;
 
             // correlation 
-            CorrelationTraceClient.Propagate(()=> { requestTraceContext = CreateOrExtractRequestTraceContext(eventName); });
+            CorrelationTraceClient.Propagate(() => { requestTraceContext = CreateOrExtractRequestTraceContext(eventName); });
 
             if (string.IsNullOrWhiteSpace(orchestrationInstanceId))
             {
@@ -607,7 +607,7 @@ namespace DurableTask.Core
             };
 
             this.logHelper.SchedulingOrchestration(startedEvent);
-            
+
             CorrelationTraceClient.Propagate(() => CreateAndTrackDependencyTelemetry(requestTraceContext));
 
             // Raised events and create orchestration calls use different methods so get handled separately
@@ -618,7 +618,7 @@ namespace DurableTask.Core
                 string serializedEventData = this.defaultConverter.Serialize(eventData);
                 var eventRaisedEvent = new EventRaisedEvent(-1, serializedEventData) { Name = eventName };
                 this.logHelper.RaisingEvent(orchestrationInstance, eventRaisedEvent);
-                
+
                 var eventMessage = new TaskMessage
                 {
                     OrchestrationInstance = new OrchestrationInstance
@@ -825,6 +825,30 @@ namespace DurableTask.Core
         {
             this.logHelper.FetchingInstanceState(instanceId, executionId);
             return this.ServiceClient.GetOrchestrationStateAsync(instanceId, executionId);
+        }
+
+        /// <summary>
+        /// Gets all the orchestration instances which are currently running or pending.
+        /// </summary>
+        /// <remarks>This functionality is also supported via "IOrchestrationServiceQueryClient"/></remarks>
+        /// <returns></returns>
+        public Task<IEnumerable<OrchestrationInstance>> GetRunningOrchestrationsAsync()
+        {
+            return this.ServiceClient.GetRunningOrchestrationsAsync();
+        }
+
+        /// <summary>
+        /// Gets runtime state of a running or pending orchestration which includes the history events.
+        /// </summary>
+        /// <param name="instanceId">The <see cref="OrchestrationInstance.InstanceId"/>
+        /// of the orchestration.</param>
+        /// <returns>Returns serialized runtime state which includes all the history events if the
+        /// orchestration is running or pending. Returns null if the orchestration doesn't exist</returns>
+        /// <remarks>The API is intended for diagnostics purpose as it returns
+        /// a formatted json serialized string which may be very large </remarks>
+        public Task<string> GetOrchestrationRuntimeStateAsync(string instanceId)
+        {
+            return this.ServiceClient.GetOrchestrationRuntimeStateAsync(instanceId);
         }
 
         // Orchestration History

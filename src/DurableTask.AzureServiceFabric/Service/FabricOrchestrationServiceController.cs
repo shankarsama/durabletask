@@ -15,6 +15,7 @@ namespace DurableTask.AzureServiceFabric.Service
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using System.Threading.Tasks;
     using System.Web.Http;
     using System.Web.Http.Results;
@@ -139,6 +140,37 @@ namespace DurableTask.AzureServiceFabric.Service
         {
             orchestrationId.EnsureValidInstanceId();
             var state = await this.orchestrationServiceClient.GetOrchestrationStateAsync(orchestrationId, allExecutions);
+            return state;
+        }
+
+        /// <summary>
+        /// Gets the state of all running orchestrations.
+        /// </summary>
+        /// <returns>List of <see cref="OrchestrationInstance"/>. </returns>
+        [HttpGet]
+        [Route("orchestrations")]
+        public async Task<IList<OrchestrationInstance>> GetOrchestrations()
+        {
+            var state = await this.orchestrationServiceClient.GetRunningOrchestrationsAsync();
+            return state.ToList();
+        }
+
+        /// <summary>
+        /// Gets the runtime state of orchestration.
+        /// </summary>
+        /// <param name="orchestrationId">Instance id of the orchestration</param>
+        /// <param name="runtimeState">True if method should return runtime state</param>
+        /// <returns>Runtime state of the running or pending orchestration </returns>
+        [HttpGet]
+        [Route("orchestrations/{orchestrationId}")]
+        public async Task<string> GetOrchestrationRuntimeState([FromUri] string orchestrationId, bool runtimeState)
+        {
+            orchestrationId.EnsureValidInstanceId();
+            if (!runtimeState)
+            {
+                Content<NotSupportedException>(System.Net.HttpStatusCode.BadRequest, new NotSupportedException("runtimeState must be set to true"));
+            }
+            var state = await this.orchestrationServiceClient.GetOrchestrationRuntimeStateAsync(orchestrationId);
             return state;
         }
 

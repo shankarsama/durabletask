@@ -360,6 +360,18 @@ namespace DurableTask.Emulator
         }
 
         /// <inheritdoc />
+        public Task<IEnumerable<OrchestrationInstance>> GetRunningOrchestrationsAsync()
+        {
+            throw new NotSupportedException();
+        }
+
+        /// <inheritdoc />
+        public Task<string> GetOrchestrationRuntimeStateAsync(string instanceId)
+        {
+            throw new NotSupportedException();
+        }
+
+        /// <inheritdoc />
         public Task<string> GetOrchestrationHistoryAsync(string instanceId, string executionId)
         {
             throw new NotSupportedException();

@@ -1717,6 +1717,18 @@ namespace DurableTask.AzureStorage
             return await this.trackingStore.GetStateAsync(condition, top, continuationToken, cancellationToken);
         }
 
+        /// <inheritdoc />
+        public Task<IEnumerable<OrchestrationInstance>> GetRunningOrchestrationsAsync()
+        {
+            throw new NotImplementedException();
+        }
+
+        /// <inheritdoc />
+        public Task<string> GetOrchestrationRuntimeStateAsync(string instanceId)
+        {
+            throw new NotImplementedException();
+        }
+
         /// <summary>
         /// Force terminates an orchestration by sending a execution terminated event
         /// </summary>

@@ -30,12 +30,14 @@ namespace DurableTask.AzureServiceFabric
     using Microsoft.ServiceFabric.Data;
 
     using Newtonsoft.Json;
+    using DurableTask.Core.Serializing;
 
     class FabricOrchestrationServiceClient : IOrchestrationServiceClient
     {
         readonly IReliableStateManager stateManager;
         readonly IFabricOrchestrationServiceInstanceStore instanceStore;
         readonly SessionProvider orchestrationProvider;
+        readonly JsonDataConverter formattingConverter = new JsonDataConverter(new JsonSerializerSettings() { Formatting = Formatting.Indented });
 
         public FabricOrchestrationServiceClient(IReliableStateManager stateManager, SessionProvider orchestrationProvider, IFabricOrchestrationServiceInstanceStore instanceStore)
         {
@@ -172,6 +174,22 @@ namespace DurableTask.AzureServiceFabric
             instanceId.EnsureValidInstanceId();
             var stateInstance = await this.instanceStore.GetOrchestrationStateAsync(instanceId, executionId);
             return stateInstance?.State;
+        }
+
+        public async Task<IEnumerable<OrchestrationInstance>> GetRunningOrchestrationsAsync()
+        {
+            var sessions = await this.orchestrationProvider.GetSessions();
+            return sessions.Select(s => s.SessionId);
+        }
+
+        public async Task<string> GetOrchestrationRuntimeStateAsync(string instanceId)
+        {
+            var session = await this.orchestrationProvider.GetSession(instanceId);
+            if (session == null)
+            {
+                throw new ArgumentException($"There is no running or pending Orchestration with the instanceId {instanceId}");
+            }
+            return this.formattingConverter.Serialize(session.SessionState);
         }
 
         public Task<string> GetOrchestrationHistoryAsync(string instanceId, string executionId)

@@ -19,6 +19,7 @@ namespace DurableTask.AzureServiceFabric
     using DurableTask.Core;
     using DurableTask.AzureServiceFabric.Stores;
     using Microsoft.ServiceFabric.Data;
+    using DurableTask.Core.Query;
 
     /// <summary>
     /// Manages instances of a service fabric based store provider implementations
@@ -34,8 +35,8 @@ namespace DurableTask.AzureServiceFabric
     {
         readonly FabricOrchestrationService orchestrationService;
         readonly FabricOrchestrationServiceClient orchestrationClient;
-        readonly FabricProviderClient fabricProviderClient;
         readonly CancellationTokenSource cancellationTokenSource;
+        readonly IOrchestrationServiceQueryClient orchestrationServiceQueryClient;
 
         internal FabricOrchestrationProvider(IReliableStateManager stateManager, FabricOrchestrationProviderSettings settings)
         {
@@ -44,7 +45,7 @@ namespace DurableTask.AzureServiceFabric
             var instanceStore = new FabricOrchestrationInstanceStore(stateManager, cancellationTokenSource.Token);
             this.orchestrationService = new FabricOrchestrationService(stateManager, sessionProvider, instanceStore, settings, cancellationTokenSource);
             this.orchestrationClient = new FabricOrchestrationServiceClient(stateManager, sessionProvider, instanceStore);
-            this.fabricProviderClient = new FabricProviderClient(stateManager, sessionProvider);
+            this.orchestrationServiceQueryClient = new FabricOrchestrationServiceQueryClient(stateManager, sessionProvider, instanceStore);
         }
 
         /// <summary>
@@ -68,6 +69,18 @@ namespace DurableTask.AzureServiceFabric
             {
                 EnsureValidInstance();
                 return this.orchestrationClient;
+            }
+        }
+
+        /// <summary>
+        /// <see cref="IOrchestrationServiceClient"/> instance that can be used for constructing <see cref="TaskHubClient"/>.
+        /// </summary>
+        public IOrchestrationServiceQueryClient OrchestrationServiceQueryClient
+        {
+            get
+            {
+                EnsureValidInstance();
+                return this.orchestrationServiceQueryClient;
             }
         }
 

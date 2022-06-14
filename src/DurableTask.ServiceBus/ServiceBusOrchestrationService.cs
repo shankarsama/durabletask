@@ -1282,6 +1282,18 @@ namespace DurableTask.ServiceBus
             return state?.State;
         }
 
+        /// <inheritdoc />
+        public Task<IEnumerable<OrchestrationInstance>> GetRunningOrchestrationsAsync()
+        {
+            throw new NotImplementedException();
+        }
+
+        /// <inheritdoc />
+        public Task<string> GetOrchestrationRuntimeStateAsync(string instanceId)
+        {
+            throw new NotImplementedException();
+        }
+
         /// <summary>
         /// Get a string dump of the execution history of the specified orchestration instance specified execution (generation) of the specified instance
         /// </summary>
